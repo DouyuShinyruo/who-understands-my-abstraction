@@ -5,12 +5,12 @@ import { api } from '@/lib/client/apiClient';
 jest.mock('@/lib/client/apiClient', () => ({
   api: {
     listSessions: jest.fn(async () => [{ id: '1', name: 'A', createdAt: '', updatedAt: '', status: 'active', targetProfile: { tags: [] }, mask: { type: 'insight_lotus' }, rounds: [] }]),
-    createSession: jest.fn(async (b: any) => ({ id: '2', name: b.name, createdAt: '', updatedAt: '', status: 'active', targetProfile: { tags: [] }, mask: { type: 'insight_lotus' }, rounds: [] })),
+    createSession: jest.fn(async (b: { name?: string }) => ({ id: '2', name: b.name, createdAt: '', updatedAt: '', status: 'active', targetProfile: { tags: [] }, mask: { type: 'insight_lotus' }, rounds: [] })),
     deleteSession: jest.fn(async () => {}),
   },
 }));
 
-beforeEach(() => useSessionStore.setState({ sessions: [], activeId: null }));
+beforeEach(() => useSessionStore.setState({ sessions: [], activeId: null, loading: false, error: null }));
 
 describe('useSessionStore', () => {
   it('load populates sessions and picks first active', async () => {
@@ -28,5 +28,11 @@ describe('useSessionStore', () => {
     await useSessionStore.getState().remove('1');
     expect(useSessionStore.getState().sessions).toHaveLength(0);
     expect(useSessionStore.getState().activeId).toBeNull();
+  });
+  it('resets loading and surfaces the error when load rejects', async () => {
+    (api.listSessions as jest.Mock).mockRejectedValueOnce(new Error('boom'));
+    await expect(useSessionStore.getState().load()).rejects.toThrow('boom');
+    expect(useSessionStore.getState().loading).toBe(false);
+    expect(useSessionStore.getState().error).toBe('boom');
   });
 });
