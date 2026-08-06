@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useSessionStore } from '@/store/sessionStore';
 
 export function SessionList() {
@@ -15,6 +16,7 @@ export function SessionList() {
           </div>
         ))}
       </div>
+      <Link href="/settings" className="m-2 rounded border border-gray-200 text-gray-600 hover:bg-gray-100 py-1.5 text-sm text-center">⚙️ 设置</Link>
     </aside>
   );
 }

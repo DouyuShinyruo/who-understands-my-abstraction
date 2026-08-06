@@ -18,6 +18,9 @@ out/
 build/
 dist/
 
+# next.js swc compiler cache
+.swc/
+
 # misc
 .DS_Store
 Thumbs.db
