@@ -1709,7 +1709,7 @@ interface Props {
   onChange: (m: MaskConfig) => void;
 }
 
-const PRESETS: MaskType[] = ['insight_lotus', 'gentle_knife', 'rational_straight'];
+const PRESETS: Exclude<MaskType, 'custom'>[] = ['insight_lotus', 'gentle_knife', 'rational_straight'];
 
 export function MaskSelector({ value, onChange }: Props) {
   return (
