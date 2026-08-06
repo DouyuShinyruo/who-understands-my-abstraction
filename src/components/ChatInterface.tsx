@@ -45,8 +45,8 @@ export function ChatInterface({ session }: { session: Session }) {
         const slot = e.slot; // capture after guard — TS resets narrowing inside the nested setCards closure
         if (e.delta) setCards(prev => ({ ...prev, [slot]: (prev[slot] ?? '') + e.delta! }));
       });
-    } catch (e: any) {
-      setError(e?.message ?? '生成失败,检查 API Key');
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : '生成失败,检查 API Key');
     } finally { setLoading(false); }
   };
 
@@ -57,6 +57,7 @@ export function ChatInterface({ session }: { session: Session }) {
     const chosenLevel = Object.entries(cards).find(([, t]) => t === myReply)?.[0] ?? 'custom';
     await api.recordRound(session.id, {
       theirMessage: their, myReply,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic level derived from cards
       chosenLevel: chosenLevel as any,
       generated: { l1: cards.L1 ?? '', l2: cards.L2 ?? '', l3: cards.L3 ?? '' },
     });

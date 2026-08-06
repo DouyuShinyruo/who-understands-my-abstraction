@@ -3,13 +3,12 @@ import { describe, it, expect } from '@jest/globals';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ChatInterface } from './ChatInterface';
 import type { Session } from '@/lib/types';
-import { api } from '@/lib/client/apiClient';
 
 // Global jest (not @jest/globals) for jest.mock/jest.fn — SWC hoisting convention (Tasks 12/14).
 jest.mock('@/lib/client/apiClient', () => ({
   api: {
     updateSession: jest.fn(async () => {}),
-    streamGenerate: jest.fn(async (_id: string, _msg: string, onEvent: (e: any) => void) => { onEvent({ message: 'boom' }); }),
+    streamGenerate: jest.fn(async (_id: string, _msg: string, onEvent: (e: { message?: string }) => void) => { onEvent({ message: 'boom' }); }),
   },
 }));
 

@@ -20,6 +20,7 @@ describe('POST /api/sessions/:id/goodbye', () => {
   });
 
   it('cools down with the hardcoded fallback when no LLM service is available', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- test-stub global
     delete (globalThis as any).__LLM_STUB_FAREWELL__;
     const store = new LocalJsonSessionStore();
     const s = await store.create({ name: 'x' });
@@ -35,6 +36,7 @@ describe('POST /api/sessions/:id/goodbye', () => {
   });
 
   it('uses the stub farewell when set', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- test-stub global
     (globalThis as any).__LLM_STUB_FAREWELL__ = async () => '开会了';
     const store = new LocalJsonSessionStore();
     const s = await store.create({ name: 'x' });
@@ -48,6 +50,7 @@ describe('POST /api/sessions/:id/goodbye', () => {
   });
 
   it('falls back to the hardcoded farewell when the LLM call throws', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- test-stub global
     (globalThis as any).__LLM_STUB_FAREWELL__ = async () => { throw new Error('llm down'); };
     const store = new LocalJsonSessionStore();
     const s = await store.create({ name: 'x' });

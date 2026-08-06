@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getPublicSettings, readSettings, writeSettings } from '@/lib/server/settings';
+import { getPublicSettings, writeSettings } from '@/lib/server/settings';
 
 export async function GET() {
   return NextResponse.json(await getPublicSettings());

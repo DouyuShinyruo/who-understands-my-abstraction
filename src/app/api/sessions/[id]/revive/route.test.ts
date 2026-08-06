@@ -14,6 +14,7 @@ describe('POST /api/sessions/:id/revive', () => {
   it('flips a cooled session back to active', async () => {
     const store = new LocalJsonSessionStore();
     const s = await store.create({ name: 'x' });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- test-stub global
     (globalThis as any).__LLM_STUB_FAREWELL__ = async () => '开会了';
     await goodbye(new Request('http://x/goodbye', { method: 'POST' }), {
       params: Promise.resolve({ id: s.id }),

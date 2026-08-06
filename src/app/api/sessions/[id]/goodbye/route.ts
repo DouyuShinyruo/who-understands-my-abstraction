@@ -8,6 +8,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const session = await store.get(id);
   if (!session) return NextResponse.json({ error: 'not found' }, { status: 404 });
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- test-stub global
   const stub = (globalThis as any).__LLM_STUB_FAREWELL__ as ((o: any) => Promise<string>) | undefined;
   let farewell = '今天聊得很高兴,先撤啦';
   try {

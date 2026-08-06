@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/client/apiClient';
-import type { Provider } from '@/lib/types';
+import type { Provider, AppSettings } from '@/lib/types';
 
 export function SettingsForm() {
   const [provider, setProvider] = useState<Provider>('deepseek');
@@ -17,7 +17,7 @@ export function SettingsForm() {
   })(); }, []);
 
   const save = async () => {
-    const patch: any = { provider, baseUrl, model };
+    const patch: Partial<AppSettings> = { provider, baseUrl, model };
     if (apiKey) patch.apiKey = apiKey;
     await api.saveSettings(patch);
     setApiKey(''); setSaved(true); setTimeout(() => setSaved(false), 1500);
