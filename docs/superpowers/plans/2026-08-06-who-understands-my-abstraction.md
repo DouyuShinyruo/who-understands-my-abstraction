@@ -1333,9 +1333,15 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   if (!session) return NextResponse.json({ error: 'not found' }, { status: 404 });
 
   const stub = (globalThis as any).__LLM_STUB_FAREWELL__ as ((o: any) => Promise<string>) | undefined;
-  const svc = stub ? { generateFarewell: stub } : await createLlmService().catch(() => null);
   let farewell = '今天聊得很高兴,先撤啦';
-  if (svc) farewell = await svc.generateFarewell({ profile: session.targetProfile, mask: session.mask, history: session.rounds });
+  try {
+    // Cover BOTH creation failure (no key) and runtime LLM call failure:
+    // goodbye must never fail to cool the session down.
+    const svc = stub ? { generateFarewell: stub } : await createLlmService();
+    if (svc) farewell = await svc.generateFarewell({ profile: session.targetProfile, mask: session.mask, history: session.rounds });
+  } catch {
+    // keep the fallback farewell
+  }
   const updated = await store.update(id, { status: 'cooled', farewellMessage: farewell });
   return NextResponse.json({ session: updated, farewell });
 }
@@ -1385,7 +1391,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 }
 ```
 
-- [ ] **Step 4: Smoke test manually**
+- [ ] **Step 4: Write state-machine route tests** (added post-review — Task 10 shipped untested; the reviewer's coverage-gap finding plus an Important goodbye-fallback defect drove this)
+
+Create `src/app/api/sessions/[id]/goodbye/route.test.ts`, `src/app/api/sessions/[id]/revive/route.test.ts`, `src/app/api/sessions/[id]/rounds/route.test.ts` (Jest, node env, `@jest/globals`, temp `process.env.DATA_DIR` via `mkdtemp` in `beforeEach`, handlers called directly with `{ params: Promise.resolve({ id }) }`, session created via `new LocalJsonSessionStore().create({ name: 'x' })`):
+- goodbye (4 tests): missing session → 404; no stub/no key → 200 `status:'cooled'` + hardcoded fallback farewell persisted; stub returns farewell → used + `cooled`; **stub throws → 200 `cooled` + fallback** (RED-before/GREEN-after for the call-failure fix).
+- revive (2 tests): flips `cooled` → `active`; missing → 404.
+- rounds (2 tests): appends a round (rounds length 1, posted `theirMessage`/`myReply` preserved); missing → 404.
+
+Run (jest parses `[id]` as a regex char class — use `--runTestsByPath`): `npx jest --runTestsByPath src/app/api/sessions/[id]/goodbye/route.test.ts src/app/api/sessions/[id]/revive/route.test.ts src/app/api/sessions/[id]/rounds/route.test.ts` → PASS 8/8.
+
+- [ ] **Step 5: Smoke test manually**
 
 Start dev server (`npm run dev`), create a session via the UI (after later tasks) or `curl`:
 
@@ -1396,7 +1411,7 @@ curl -X POST localhost:3000/api/sessions/<id>/revive
 ```
 Expected: status flips, then back.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
 git add src/app/api/sessions/[id]/goodbye src/app/api/sessions/[id]/revive src/app/api/sessions/[id]/rounds
