@@ -193,25 +193,32 @@ export interface AppSettings {
 - [ ] **Step 2: Write compile-check test `src/lib/types.test.ts`**
 
 ```ts
-import { describe, it, expectTypeOf } from '@jest/globals';
-import type { Session, Round, Slot } from './types';
+import { describe, it, expect } from '@jest/globals';
+import type { Session, Slot } from './types';
 
+// Compile-time type assertions: the `: Session` / `: Slot` annotations fail to
+// compile (under `npx tsc --noEmit`) if the type shapes drift. Jest strips types
+// at runtime, so the expect() calls are trivial sanity checks — the real check
+// is that this file type-checks.
 describe('types', () => {
   it('Session has required fields', () => {
-    const s = { id: '1', name: 'x', createdAt: '', updatedAt: '', status: 'active', targetProfile: { tags: [] }, mask: { type: 'insight_lotus' }, rounds: [] };
-    expectTypeOf<Session>().toMatchTypeOf<typeof s>();
+    const s: Session = { id: '1', name: 'x', createdAt: '', updatedAt: '', status: 'active', targetProfile: { tags: [] }, mask: { type: 'insight_lotus' }, rounds: [] };
+    expect(s.id).toBe('1');
   });
   it('Slot union is correct', () => {
     const x: Slot = 'L2';
-    expectTypeOf(x).toEqualTypeOf<Slot>();
+    expect(x).toBe('L2');
   });
 });
 ```
 
-- [ ] **Step 3: Run test**
+- [ ] **Step 3: Run test + type-check**
+
+Run: `npx tsc --noEmit`
+Expected: PASS — this is the real assertion for a type-only task (the `: Session` / `: Slot` annotations in the test fail to compile if a type shape is wrong).
 
 Run: `npx jest src/lib/types.test.ts`
-Expected: PASS.
+Expected: PASS (trivial runtime asserts; types are verified by `tsc` above).
 
 - [ ] **Step 4: Commit**
 
@@ -1530,15 +1537,15 @@ export const useSessionStore = create<SessionState>((set, get) => ({
 - [ ] **Step 3: Write `src/store/sessionStore.test.ts`**
 
 ```ts
-import { describe, it, expect, vi, beforeEach } from '@jest/globals';
+import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import { useSessionStore } from './sessionStore';
 import { api } from '@/lib/client/apiClient';
 
-vi.mock('@/lib/client/apiClient', () => ({
+jest.mock('@/lib/client/apiClient', () => ({
   api: {
-    listSessions: vi.fn(async () => [{ id: '1', name: 'A', createdAt: '', updatedAt: '', status: 'active', targetProfile: { tags: [] }, mask: { type: 'insight_lotus' }, rounds: [] }]),
-    createSession: vi.fn(async (b: any) => ({ id: '2', name: b.name, createdAt: '', updatedAt: '', status: 'active', targetProfile: { tags: [] }, mask: { type: 'insight_lotus' }, rounds: [] })),
-    deleteSession: vi.fn(async () => {}),
+    listSessions: jest.fn(async () => [{ id: '1', name: 'A', createdAt: '', updatedAt: '', status: 'active', targetProfile: { tags: [] }, mask: { type: 'insight_lotus' }, rounds: [] }]),
+    createSession: jest.fn(async (b: any) => ({ id: '2', name: b.name, createdAt: '', updatedAt: '', status: 'active', targetProfile: { tags: [] }, mask: { type: 'insight_lotus' }, rounds: [] })),
+    deleteSession: jest.fn(async () => {}),
   },
 }));
 
@@ -1681,7 +1688,7 @@ export function MaskSelector({ value, onChange }: Props) {
 
 ```tsx
 /** @jest-environment jsdom */
-import { describe, it, expect, vi } from '@jest/globals';
+import { describe, it, expect, jest } from '@jest/globals';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ReplyCard } from './ReplyCard';
 
@@ -1691,7 +1698,7 @@ describe('ReplyCard', () => {
     expect(screen.getByTestId('card-L1')).toBeDisabled();
   });
   it('fires onChoose and shows toast when clicked', () => {
-    const onChoose = vi.fn();
+    const onChoose = jest.fn();
     render(<ReplyCard slot="L2" label="L2 共鸣" text="共鸣句" loading={false} onChoose={onChoose} />);
     fireEvent.click(screen.getByTestId('card-L2'));
     expect(onChoose).toHaveBeenCalledWith('共鸣句');
@@ -1773,16 +1780,16 @@ export function ProfileBuilder({ value, onChange }: Props) {
 
 ```tsx
 /** @jest-environment jsdom */
-import { describe, it, expect, vi } from '@jest/globals';
+import { describe, it, expect, jest } from '@jest/globals';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ProfileBuilder } from './ProfileBuilder';
 import { api } from '@/lib/client/apiClient';
 
-vi.mock('@/lib/client/apiClient', () => ({ api: { extractTags: vi.fn(async () => ['投行', '焦虑']) } }));
+jest.mock('@/lib/client/apiClient', () => ({ api: { extractTags: jest.fn(async () => ['投行', '焦虑']) } }));
 
 describe('ProfileBuilder', () => {
   it('fills tags after extract', async () => {
-    const onChange = vi.fn();
+    const onChange = jest.fn();
     render(<ProfileBuilder value={{ tags: [] }} onChange={onChange} />);
     fireEvent.change(screen.getByTestId('raw-input'), { target: { value: '某简介' } });
     fireEvent.click(screen.getByTestId('extract-btn'));
