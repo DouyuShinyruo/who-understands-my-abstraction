@@ -954,7 +954,7 @@ describe('OpenAICompatibleLlmService', () => {
   });
 
   it('extractTags splits a newline list and caps at 5', async () => {
-    const svc = new OpenAICompatibleLlmService({ async chatOnce() { return '投行\\n宏观\\n焦虑\\n骄傲\\n孤独\\n多余'; }, async *chatStream() {} });
+    const svc = new OpenAICompatibleLlmService({ async chatOnce() { return '投行\n宏观\n焦虑\n骄傲\n孤独\n多余'; }, async *chatStream() {} });
     const tags = await svc.extractTags('某简介');
     expect(tags).toEqual(['投行', '宏观', '焦虑', '骄傲', '孤独']);
   });
