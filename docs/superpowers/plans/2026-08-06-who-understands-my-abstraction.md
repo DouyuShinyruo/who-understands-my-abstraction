@@ -695,7 +695,12 @@ export class LocalJsonSessionStore implements SessionStoreInterface {
 
   async create(data: Partial<Session>): Promise<Session> {
     const id = data.id ?? randomUUID();
-    const session: Session = { ...DEFAULTS(id), ...data, id } as Session;
+    // Drop keys whose value is undefined so defaults survive (POST /api/sessions
+    // passes body.targetProfile/body.mask which are undefined when omitted).
+    const clean = Object.fromEntries(
+      Object.entries(data).filter(([, v]) => v !== undefined)
+    ) as Partial<Session>;
+    const session: Session = { ...DEFAULTS(id), ...clean, id } as Session;
     await mkdir(this.dir, { recursive: true });
     await this.write(session);
     return session;
@@ -1091,6 +1096,14 @@ describe('POST /api/sessions', () => {
     const json = await res.json();
     expect(json.name).toBe('小明');
     expect(json.status).toBe('active');
+  });
+
+  it('creates a session with default targetProfile and mask when body omits them', async () => {
+    const req = new Request('http://x/api/sessions', { method: 'POST', body: JSON.stringify({ name: '小明' }) });
+    const res = await POST(req);
+    const json = await res.json();
+    expect(json.targetProfile).toEqual({ tags: [] });
+    expect(json.mask).toEqual({ type: 'insight_lotus' });
   });
 });
 
