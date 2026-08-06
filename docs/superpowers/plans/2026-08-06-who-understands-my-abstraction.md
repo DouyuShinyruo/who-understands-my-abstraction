@@ -1921,7 +1921,11 @@ export function ChatInterface({ session }: { session: Session }) {
     if (!their.trim()) return;
     setLoading(true); setError(null); setCards({});
     try {
-      await api.streamGenerate(session.id, their, (e) => {
+      await api.streamGenerate(session.id, their, (e: { slot?: Slot; delta?: string; done?: boolean; message?: string }) => {
+        // SSE contract (Task 9/12): the generate route emits data:{message} (no slot) as a
+        // terminal error frame — surface it instead of silently dropping it. The spurious
+        // {slot:'L1',done:true} frame the route emits before the error has no delta → ignored.
+        if (!e.slot) { setError(e.message ?? '生成失败,检查 API Key'); return; }
         if (e.delta) setCards(prev => ({ ...prev, [e.slot]: (prev[e.slot] ?? '') + e.delta! }));
       });
     } catch (e: any) {
@@ -1983,24 +1987,48 @@ export function ChatInterface({ session }: { session: Session }) {
 }
 ```
 
-- [ ] **Step 2: Manual smoke (after Task 18 wires the page)** — generate, copy, record, goodbye, revive. Unit-testing a component this integrated is lower-value; rely on the `apiClient`/route tests + manual verification. If desired, add a render test asserting the `cooled` hint appears when `session.status==='cooled'`.
+- [ ] **Step 2: Write `src/components/ChatInterface.test.tsx`** — required regression test for the error-frame handling (the `streamGenerate` SSE contract passes slot-less `{message}` frames through without throwing; the component must surface them). The cooled-hint render check rides along.
 
 ```tsx
 /** @jest-environment jsdom */
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect } from '@jest/globals';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ChatInterface } from './ChatInterface';
 import type { Session } from '@/lib/types';
-it('shows cool hint when cooled', () => {
-  const s = { status: 'cooled', targetProfile: { tags: [] }, mask: { type: 'insight_lotus' }, rounds: [] } as Session;
-  render(<ChatInterface session={s} />);
-  expect(screen.getByText(/冷却中/)).toBeTruthy();
+import { api } from '@/lib/client/apiClient';
+
+// Global jest (not @jest/globals) for jest.mock/jest.fn — SWC hoisting convention (Tasks 12/14).
+jest.mock('@/lib/client/apiClient', () => ({
+  api: {
+    updateSession: jest.fn(async () => {}),
+    streamGenerate: jest.fn(async (_id: string, _msg: string, onEvent: (e: any) => void) => { onEvent({ message: 'boom' }); }),
+  },
+}));
+
+const S = { status: 'active', targetProfile: { tags: [] }, mask: { type: 'insight_lotus' }, rounds: [] } as Session;
+
+describe('ChatInterface', () => {
+  it('surfaces the error from a slot-less SSE error frame', async () => {
+    render(<ChatInterface session={S} />);
+    fireEvent.change(screen.getByTestId('their-input'), { target: { value: 'hi' } });
+    fireEvent.click(screen.getByTestId('generate-btn'));
+    await waitFor(() => expect(screen.getByText(/boom/)).toBeTruthy());
+  });
+  it('shows cool hint when cooled', () => {
+    render(<ChatInterface session={{ ...S, status: 'cooled' }} />);
+    expect(screen.getByText(/冷却中/)).toBeTruthy();
+  });
 });
 ```
 
-- [ ] **Step 3: Commit**
+- [ ] **Step 3: Run test** — `npx jest src/components/ChatInterface.test.tsx` → PASS, then `npx tsc --noEmit` clean.
+
+- [ ] **Step 4: Manual smoke (after Task 18 wires the page)** — generate, copy, record, goodbye, revive.
+
+- [ ] **Step 5: Commit**
 
 ```bash
-git add src/components/ChatInterface.tsx
+git add src/components/ChatInterface.tsx src/components/ChatInterface.test.tsx
 git commit -m "feat(ui): ChatInterface core (generate/copy/record/goodbye/revive)"
 ```
 
