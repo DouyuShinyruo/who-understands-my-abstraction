@@ -757,7 +757,7 @@ git commit -m "feat(store): SessionStore interface + local JSON implementation"
 
 **Interfaces:**
 - Consumes: `AppSettings`, `Provider` from `src/lib/types`; `SETTINGS_FILE` from `src/lib/server/ensureDataDir`.
-- Produces: `readSettings()`, `writeSettings(patch)`, `getLlmConfig()`.
+- Produces: `readSettings()`, `writeSettings(patch)`, `getPublicSettings()` (returns `{ provider, baseUrl, model, hasKey }` — never `apiKey`; consumed by Task 11's settings API route).
 
 - [ ] **Step 1: Write failing test `src/lib/server/settings.test.ts`**
 
