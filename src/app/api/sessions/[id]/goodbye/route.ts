@@ -9,9 +9,13 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   if (!session) return NextResponse.json({ error: 'not found' }, { status: 404 });
 
   const stub = (globalThis as any).__LLM_STUB_FAREWELL__ as ((o: any) => Promise<string>) | undefined;
-  const svc = stub ? { generateFarewell: stub } : await createLlmService().catch(() => null);
   let farewell = '今天聊得很高兴,先撤啦';
-  if (svc) farewell = await svc.generateFarewell({ profile: session.targetProfile, mask: session.mask, history: session.rounds });
+  try {
+    const svc = stub ? { generateFarewell: stub } : await createLlmService();
+    if (svc) farewell = await svc.generateFarewell({ profile: session.targetProfile, mask: session.mask, history: session.rounds });
+  } catch {
+    // keep the fallback farewell; goodbye must never fail to cool down
+  }
   const updated = await store.update(id, { status: 'cooled', farewellMessage: farewell });
   return NextResponse.json({ session: updated, farewell });
 }
