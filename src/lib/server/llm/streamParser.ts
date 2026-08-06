@@ -8,9 +8,10 @@ export interface ParserEvent {
 
 /**
  * Re-parses the full accumulated text on each feed() and emits only the
- * newly-added tail of each slot. Delimiters split across chunks are handled
- * naturally: a partial trailing delimiter matches no complete tag, so nothing
- * is emitted for it until the rest of the delimiter arrives.
+ * newly-added tail of each slot. A delimiter split across chunks is handled by
+ * holding back a trailing partial delimiter: while the rest of a tag is still
+ * missing, its opener characters are NOT absorbed into the previous slot's
+ * content, so nothing spurious is emitted and no slot is ever corrupted.
  */
 export class DelimitedStreamParser {
   private full = '';
@@ -26,10 +27,25 @@ export class DelimitedStreamParser {
     }
   }
 
+  /** Longest suffix of text that is a proper prefix of some tag (a partial delimiter). */
+  private trailingPartial(text: string): string {
+    for (let len = text.length; len >= 1; len--) {
+      const suffix = text.slice(-len);
+      if (Object.keys(this.map).some((t) => t.startsWith(suffix) && t !== suffix)) {
+        return suffix;
+      }
+    }
+    return '';
+  }
+
   private splitAll(text: string): { slot: Slot; text: string }[] {
     const tagPattern = Object.keys(this.map).map(escapeReg).join('|');
     if (!tagPattern) return [];
-    const parts = text.split(new RegExp(`(${tagPattern})`, 'g'));
+    // Hold back a trailing partial delimiter so its chars are not absorbed into
+    // the previous slot's content; it is re-seen once the tag completes.
+    const partial = this.trailingPartial(text);
+    const effective = partial ? text.slice(0, -partial.length) : text;
+    const parts = effective.split(new RegExp(`(${tagPattern})`, 'g'));
     const out: { slot: Slot; text: string }[] = [];
     // parts: [preamble?, tag, content, tag, content, ...]; preamble (parts[0]) is ignored.
     for (let i = 1; i < parts.length; i += 2) {

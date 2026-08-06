@@ -42,4 +42,17 @@ describe('DelimitedStreamParser', () => {
     collect(p, '【A】冷【B】处理');
     expect(p.slots).toEqual({ A: '冷', B: '处理' });
   });
+
+  it('does not absorb a straddling delimiter into the previous slot', () => {
+    const p = new DelimitedStreamParser(['【A】', '【B】']);
+    expect(collect(p, '【A】冷')).toEqual([
+      { type: 'start', slot: 'A' }, { type: 'delta', slot: 'A', delta: '冷' },
+    ]);
+    expect(collect(p, '【B')).toEqual([]); // partial delimiter held back, NOT slot-A content
+    expect(p.slots).toEqual({ A: '冷' });
+    expect(collect(p, '】处理')).toEqual([
+      { type: 'start', slot: 'B' }, { type: 'delta', slot: 'B', delta: '处理' },
+    ]);
+    expect(p.slots).toEqual({ A: '冷', B: '处理' });
+  });
 });
