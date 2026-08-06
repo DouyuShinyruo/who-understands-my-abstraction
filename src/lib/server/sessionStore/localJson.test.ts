@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { LocalJsonSessionStore } from './localJson';
@@ -49,6 +49,14 @@ describe('LocalJsonSessionStore', () => {
     const s = await store.create({ name: 'a' });
     await store.delete(s.id);
     expect(await store.get(s.id)).toBeNull();
+  });
+
+  it('skips a corrupt (non-JSON) .json file in list()', async () => {
+    const s = await store.create({ name: '好' });
+    await writeFile(path.join(dir, 'corrupt.json'), 'not-json{{{', 'utf8');
+    const list = await store.list();
+    expect(list).toHaveLength(1);
+    expect(list[0].id).toBe(s.id);
   });
 
   it('throws on missing session for update/append', async () => {

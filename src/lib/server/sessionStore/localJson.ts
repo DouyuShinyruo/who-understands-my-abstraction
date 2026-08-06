@@ -26,10 +26,12 @@ export class LocalJsonSessionStore implements SessionStoreInterface {
   async list(): Promise<Session[]> {
     await mkdir(this.dir, { recursive: true });
     const files = (await readdir(this.dir)).filter(f => f.endsWith('.json'));
-    const sessions = await Promise.all(files.map(async f => {
-      const raw = await readFile(path.join(this.dir, f), 'utf8');
-      return JSON.parse(raw) as Session;
-    }));
+    const sessions = (await Promise.all(files.map(async f => {
+      try {
+        const raw = await readFile(path.join(this.dir, f), 'utf8');
+        return JSON.parse(raw) as Session;
+      } catch { return null; } // tolerate a single corrupt/unreadable file — mirror get()
+    }))).filter((s): s is Session => s !== null);
     return sessions.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
