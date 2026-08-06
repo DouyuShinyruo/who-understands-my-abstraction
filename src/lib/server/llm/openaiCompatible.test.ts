@@ -1,11 +1,11 @@
 import { describe, it, expect } from '@jest/globals';
 import { OpenAICompatibleLlmService } from './openaiCompatible';
 import type { LlmClient, GenerateEvent } from './index';
-import type { TargetProfile, Round } from '@/lib/types';
+import type { TargetProfile } from '@/lib/types';
 
 function stubClient(chunks: string[]): LlmClient {
   return {
-    async *chatStream(_s, _u) { for (const c of chunks) yield c; },
+    async *chatStream() { for (const c of chunks) yield c; },
     async chatOnce() { return '冷处理句'; },
   };
 }

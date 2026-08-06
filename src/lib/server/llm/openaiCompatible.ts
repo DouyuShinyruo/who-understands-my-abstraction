@@ -3,6 +3,7 @@ import { buildSystemPrompt, SLOT_TAGS } from './promptTemplates';
 import { DelimitedStreamParser } from './streamParser';
 import { readSettings } from '../settings';
 import type { GenerateEvent, GenerateOpts, LlmClient, LlmService } from './index';
+import type { TargetProfile, MaskConfig, Round } from '@/lib/types';
 
 export class OpenAICompatibleLlmService implements LlmService {
   constructor(private client: LlmClient) {}
@@ -33,7 +34,8 @@ export class OpenAICompatibleLlmService implements LlmService {
     return text.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 5);
   }
 
-  async generateFarewell(p: { profile: any; mask: any; history: any[] }): Promise<string> {
+  async generateFarewell(opts: { profile: TargetProfile; mask: MaskConfig; history: Round[] }): Promise<string> {
+    void opts; // farewell is intentionally context-free today
     const system = '生成一句不伤害对方、明确终止当前话题的客观离场借口(如"开会了""到站了"),只输出这一句话。';
     return this.client.chatOnce(system, '请生成离场语');
   }
