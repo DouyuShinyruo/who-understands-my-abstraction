@@ -42,7 +42,10 @@ export class LocalJsonSessionStore implements SessionStoreInterface {
 
   async create(data: Partial<Session>): Promise<Session> {
     const id = data.id ?? randomUUID();
-    const session: Session = { ...DEFAULTS(id), ...data, id } as Session;
+    const clean = Object.fromEntries(
+      Object.entries(data).filter(([, v]) => v !== undefined)
+    ) as Partial<Session>;
+    const session: Session = { ...DEFAULTS(id), ...clean, id } as Session;
     await mkdir(this.dir, { recursive: true });
     await this.write(session);
     return session;

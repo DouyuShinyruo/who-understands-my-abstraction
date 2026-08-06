@@ -17,6 +17,14 @@ describe('POST /api/sessions', () => {
     expect(json.name).toBe('小明');
     expect(json.status).toBe('active');
   });
+
+  it('creates a session with default targetProfile and mask when body omits them', async () => {
+    const req = new Request('http://x/api/sessions', { method: 'POST', body: JSON.stringify({ name: '小明' }) });
+    const res = await POST(req);
+    const json = await res.json();
+    expect(json.targetProfile).toEqual({ tags: [] });
+    expect(json.mask).toEqual({ type: 'insight_lotus' });
+  });
 });
 
 describe('GET /api/sessions', () => {
