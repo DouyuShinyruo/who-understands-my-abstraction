@@ -2194,9 +2194,12 @@ git commit -m "feat(ui): settings page (provider/baseUrl/model/key, server-side)
 
 ```tsx
 import './globals.css';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 
-export const metadata: Metadata = { title: '谁懂我的抽象', viewport: 'width=device-width, initial-scale=1' };
+// Viewport is a separate export in Next 14+ — the in-metadata `viewport` field is deprecated
+// (AGENTS.md: heed deprecation notices).
+export const metadata: Metadata = { title: '谁懂我的抽象' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (<html lang="zh"><body className="bg-gray-50 text-gray-900">{children}</body></html>);
