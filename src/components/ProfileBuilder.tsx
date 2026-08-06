@@ -14,7 +14,7 @@ export function ProfileBuilder({ value, onChange }: Props) {
     setBusy(true);
     try {
       const tags = await api.extractTags(raw);
-      onChange({ ...value, rawText: raw, tags: tags.length ? tags : value.tags });
+      onChange({ ...value, rawText: raw, tags: tags?.length ? tags : value.tags });
     } finally { setBusy(false); }
   };
 
