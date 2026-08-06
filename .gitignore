@@ -2,12 +2,28 @@
 node_modules/
 .pnp
 .pnp.js
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
 
 # next.js
 .next/
 out/
 build/
 dist/
+
+# misc
+.DS_Store
+Thumbs.db
+*.pem
+.idea/
+*.swp
 
 # env & secrets (API keys etc.)
 .env
@@ -24,8 +40,9 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# os / editor
-.DS_Store
-Thumbs.db
-.idea/
-*.swp
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
