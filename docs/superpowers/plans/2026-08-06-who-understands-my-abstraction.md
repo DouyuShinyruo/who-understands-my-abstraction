@@ -434,6 +434,19 @@ describe('DelimitedStreamParser', () => {
     collect(p, '【A】冷【B】处理');
     expect(p.slots).toEqual({ A: '冷', B: '处理' });
   });
+
+  it('does not absorb a straddling delimiter into the previous slot', () => {
+    const p = new DelimitedStreamParser(['【A】', '【B】']);
+    expect(collect(p, '【A】冷')).toEqual([
+      { type: 'start', slot: 'A' }, { type: 'delta', slot: 'A', delta: '冷' },
+    ]);
+    expect(collect(p, '【B')).toEqual([]); // partial delimiter held back, NOT slot-A content
+    expect(p.slots).toEqual({ A: '冷' });
+    expect(collect(p, '】处理')).toEqual([
+      { type: 'start', slot: 'B' }, { type: 'delta', slot: 'B', delta: '处理' },
+    ]);
+    expect(p.slots).toEqual({ A: '冷', B: '处理' });
+  });
 });
 ```
 
@@ -455,9 +468,10 @@ export interface ParserEvent {
 
 /**
  * Re-parses the full accumulated text on each feed() and emits only the
- * newly-added tail of each slot. Delimiters split across chunks are handled
- * naturally: a partial trailing delimiter matches no complete tag, so nothing
- * is emitted for it until the rest of the delimiter arrives.
+ * newly-added tail of each slot. A delimiter split across chunks is handled by
+ * holding back a trailing partial delimiter: while the rest of a tag is still
+ * missing, its opener characters are NOT absorbed into the previous slot's
+ * content, so nothing spurious is emitted and no slot is ever corrupted.
  */
 export class DelimitedStreamParser {
   private full = '';
@@ -473,10 +487,25 @@ export class DelimitedStreamParser {
     }
   }
 
+  /** Longest suffix of text that is a proper prefix of some tag (a partial delimiter). */
+  private trailingPartial(text: string): string {
+    for (let len = text.length; len >= 1; len--) {
+      const suffix = text.slice(-len);
+      if (Object.keys(this.map).some((t) => t.startsWith(suffix) && t !== suffix)) {
+        return suffix;
+      }
+    }
+    return '';
+  }
+
   private splitAll(text: string): { slot: Slot; text: string }[] {
     const tagPattern = Object.keys(this.map).map(escapeReg).join('|');
     if (!tagPattern) return [];
-    const parts = text.split(new RegExp(`(${tagPattern})`, 'g'));
+    // Hold back a trailing partial delimiter so its chars are not absorbed into
+    // the previous slot's content; it is re-seen once the tag completes.
+    const partial = this.trailingPartial(text);
+    const effective = partial ? text.slice(0, -partial.length) : text;
+    const parts = effective.split(new RegExp(`(${tagPattern})`, 'g'));
     const out: { slot: Slot; text: string }[] = [];
     // parts: [preamble?, tag, content, tag, content, ...]; preamble (parts[0]) is ignored.
     for (let i = 1; i < parts.length; i += 2) {
@@ -505,12 +534,12 @@ function escapeReg(s: string): string {
 }
 ```
 
-> Note: a partial trailing delimiter (e.g. `【L1` before `】` arrives) matches no complete tag in `splitAll`, so nothing is emitted for it until the delimiter completes — this is what makes split-across-chunks robust without any buffering logic.
+> Note: a trailing partial delimiter (e.g. `【L1` before `】` arrives) is held back by `trailingPartial` before splitting, so its characters are never emitted as the previous slot's content and no slot is ever corrupted. Once the tag completes, the full text re-parses and the slot appears normally. This makes split-across-chunks robust with minimal logic — only a trailing partial opener is held back.
 
 - [ ] **Step 4: Run test to verify pass**
 
 Run: `npx jest src/lib/server/llm/streamParser.test.ts`
-Expected: PASS (all 4 tests).
+Expected: PASS (all 5 tests).
 
 - [ ] **Step 5: Commit**
 
