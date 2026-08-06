@@ -2048,10 +2048,9 @@ git commit -m "feat(ui): ChatInterface core (generate/copy/record/goodbye/revive
 ```tsx
 'use client';
 import { useSessionStore } from '@/store/sessionStore';
-import { api } from '@/lib/client/apiClient';
 
 export function SessionList() {
-  const { sessions, activeId, setActive, create, remove, load } = useSessionStore();
+  const { sessions, activeId, setActive, create, remove } = useSessionStore();
   return (
     <aside className="w-56 shrink-0 border-r border-gray-200 flex flex-col">
       <button onClick={() => create('新会话')} className="m-2 rounded bg-pink-500 text-white py-1.5 text-sm">+ 新建会话</button>
