@@ -49,3 +49,6 @@ pnpm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# brainstorming visual companion (local mockups)
+.superpowers/
