@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { Slot } from '@/lib/types';
+import { Skeleton } from './ui';
 
 interface Props {
   slot: Slot;
@@ -8,14 +9,19 @@ interface Props {
   text: string;
   loading: boolean;
   disabled?: boolean;
+  active?: boolean;
   onChoose: (text: string) => void;
 }
 
-export function ReplyCard({ slot, label, text, loading, disabled, onChoose }: Props) {
+export function ReplyCard({ slot, label, text, loading, disabled, active = false, onChoose }: Props) {
   const [copied, setCopied] = useState(false);
   const handle = async () => {
     if (!text) return;
-    try { await navigator.clipboard.writeText(text); } catch { /* clipboard may be blocked in tests */ }
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      /* clipboard may be blocked in tests */
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
     onChoose(text);
@@ -25,18 +31,22 @@ export function ReplyCard({ slot, label, text, loading, disabled, onChoose }: Pr
       disabled={disabled || loading || !text}
       onClick={handle}
       data-testid={`card-${slot}`}
-      className="w-full text-left rounded-xl border border-gray-200 p-3 hover:border-pink-400 disabled:opacity-50 transition"
+      style={active ? { boxShadow: 'inset 3px 0 0 var(--accent)' } : undefined}
+      className={`w-full rounded-xl border p-3 text-left transition-colors ${
+        active ? 'border-accent-border bg-accent-tint' : 'border-border bg-background hover:border-accent-border'
+      } disabled:cursor-not-allowed disabled:opacity-50`}
     >
-      <div className="text-xs font-semibold text-pink-500 mb-1">{label}</div>
+      <div className="mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-accent-ink">{label}</div>
       {loading && !text ? (
         <div className="space-y-1.5">
-          <div className="h-3 bg-gray-200 rounded animate-pulse" />
-          <div className="h-3 bg-gray-200 rounded animate-pulse w-2/3" />
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-2/3" />
         </div>
       ) : (
-        <div className="text-sm text-gray-800 whitespace-pre-wrap">{text}</div>
+        <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{text}</div>
       )}
-      {copied && <div className="text-xs text-green-600 mt-1">已复制,去发给他/她</div>}
+      {active && <div className="mt-1 text-[11px] text-accent-ink">已选用</div>}
+      {copied && !active && <div className="mt-1 text-[11px] text-green-600">已复制,去发给他/她</div>}
     </button>
   );
 }
