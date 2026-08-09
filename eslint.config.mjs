@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Config files legitimately use CJS require (e.g. next/jest); restore next's
+    // default ignore that the explicit globalIgnores above otherwise drops.
+    "jest.config.js",
+    "jest.setup.ts",
+    "*.config.{js,mjs,ts}",
   ]),
 ]);
 
