@@ -1,5 +1,7 @@
 # 谁懂我的抽象 🎭
 
+[![CI](https://github.com/DouyuShinyruo/who-understands-my-abstraction/actions/workflows/ci.yml/badge.svg)](https://github.com/DouyuShinyruo/who-understands-my-abstraction/actions/workflows/ci.yml)
+
 > 高情商 · 低内耗的 AI 话术外挂 —— 社交/相亲场景下的「回复脚本」生成器。
 
 对方一句「我喜欢打游戏和看电影」,你在三秒内给不出既接得住又不掉价的回话?把这句话粘进来,它帮你拆成三档答案:**试探捧杀 → 深度共鸣 → 暧昧升温**,你挑一句最顺手的直接复制到微信/探探/青藤之恋发出去。
@@ -113,11 +115,13 @@ data/
 ## 🧪 测试
 
 ```bash
-npx jest          # 运行全部测试(16 个套件)
+npm test          # 运行全部测试
 npx jest --watch  # 监视模式
 npx tsc --noEmit  # 类型检查
 npm run lint      # ESLint
 ```
+
+push 到 `master` 或发起 Pull Request 时,GitHub Actions 会自动跑 lint + 测试 + 构建(见 `.github/workflows/ci.yml`)。
 
 ---
 
@@ -145,3 +149,9 @@ A: 不能,也不打算做。它的定位是「话术灵感 + 参谋」,复制粘
 ## 🧭 给 AI 编码助手的提示
 
 本项目使用 Next.js 16,它带有一份自动生成的 **AGENTS.md**——里面写着该版本相对旧版的破坏性变更。任何 AI 助手在改代码前,都应先读 `node_modules/next/dist/docs/` 下的指南,并遵循 AGENTS.md 的指示(该文件由 `next dev` 自动维护,请提交入库而非删除)。
+
+---
+
+## 📄 License
+
+[MIT](LICENSE)
